@@ -81,7 +81,7 @@ variable {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
 
 /-- The principal minor of the complex matrix `y` on the set of indices satisfying `p`. -/
 noncomputable def principalMinor (y : Matrix n n ℂ) (p : n → Prop) [DecidablePred p] : ℂ :=
-  (toSquareBlockProp y p).det
+  (toBlock y p p).det
 
 variable {x b : Matrix n n ℂ} {p : n → Prop} [DecidablePred p] {ε : n → ℤˣ} (g : USign ε)
 
@@ -89,7 +89,7 @@ variable {x b : Matrix n n ℂ} {p : n → Prop} [DecidablePred p] {ε : n → �
 satisfying `p` is at most `‖x‖ ^ k`, where `‖x‖` is the operator norm and `k` is the number of
 these indices. -/
 theorem norm_principalMinor_le_pow : ‖principalMinor x p‖ ≤ ‖x‖ ^ card {i // p i} := by
-  exact (x.toSquareBlockProp p).norm_det_le_l2_opNorm_pow.trans
+  exact (x.toBlock p p).norm_det_le_l2_opNorm_pow.trans
     (pow_le_pow_left₀ (norm_nonneg _) (l2_opNorm_submatrix_le x
       Subtype.val_injective Subtype.val_injective) _)
 
@@ -108,9 +108,9 @@ theorem principalMinor_eq_det :
   set A : Matrix n n ℂ := 1 - diagonal (fun i ↦ if p i then 1 else 0) * (1 - x)
   have h_tri (i : n) (hi : ¬p i) (j : n) (hj : p j) : A i j = 0 := by
     aesop (add simp Matrix.one_apply)
-  have h_on : A.toSquareBlockProp p = x.toSquareBlockProp p := by aesop
-  have h_off : A.toSquareBlockProp (¬p ·) = 1 := by
-    aesop (add simp [Matrix.one_apply, toSquareBlockProp])
+  have h_on : A.toBlock p p = x.toBlock p p := by aesop
+  have h_off : A.toBlock (¬p ·) (¬p ·) = 1 := by
+    aesop (add simp [Matrix.one_apply, toBlock])
   simp [twoBlockTriangular_det A p h_tri, h_on, h_off, principalMinor]
 
 /-- A principal minor of the block diagonal matrix with blocks `x` and `y` is the product of the
@@ -178,7 +178,7 @@ indices satisfying `p`, since the `p × p` submatrix is diagonal with those entr
 @[simp]
 theorem principalMinor_diagonal (d : n → ℂ) :
     principalMinor (diagonal d) p = ∏ i : n, if p i then d i else 1 := by
-  rw [principalMinor, toSquareBlockProp, toBlock, Matrix.det_submatrix_diagonal d Subtype.val_injective,
+  rw [principalMinor, toBlock, Matrix.det_submatrix_diagonal d Subtype.val_injective,
     Finset.prod_ite, Finset.prod_const_one, mul_one,
     Finset.prod_subtype _ (by simp : ∀ i, i ∈ Finset.univ.filter p ↔ p i)]
 
@@ -201,13 +201,13 @@ theorem principalMinor_mul (h_zero : ∀ i j k : n, p i → ¬p j → p k → x 
   -- the block of `x * b` on `p` is the product of the blocks plus a cross term, zero by `h_zero`
   have h_cross : x.toBlock p (¬p ·) * b.toBlock (¬p ·) p = 0 := by
     aesop (add simp [Matrix.mul_apply, Matrix.ext_iff.symm]) (add simp sum_eq_zero)
-  simp [principalMinor, toBlock_mul_eq_add p p, ← det_mul, h_cross, toSquareBlockProp]
+  simp [principalMinor, toBlock_mul_eq_add p p, ← det_mul, h_cross]
 
 /-- Principal minors are invariant under reindexing both rows and columns by an equivalence
 `e`. -/
 theorem principalMinor_submatrix (e : m ≃ n) :
     principalMinor (x.submatrix e e) (fun i : m ↦ p (e i)) = principalMinor x p :=
-  det_submatrix_equiv_self e.subtypeEquivOfSubtype (x.toSquareBlockProp p)
+  det_submatrix_equiv_self e.subtypeEquivOfSubtype (x.toBlock p p)
 
 /-- A principal minor of the block diagonal matrix with blocks `u τ` is the product over `τ` of the
 principal minors of `u τ` on the indices `i` for which `(τ, i)` satisfies `p`. -/

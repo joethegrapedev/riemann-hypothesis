@@ -3,6 +3,7 @@ module
 public import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.Analysis.CStarAlgebra.Basic
 import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
@@ -267,14 +268,8 @@ end LogOneAdd
 
 /-- If `P` is an orthogonal projection and `X` has Hilbert–Schmidt norm at most `ρ`, then so has
 `P * X`. -/
-lemma norm_proj_mul_le (hP : IsStarProjection P) (hX : ‖X‖ ≤ ρ) : ‖P * X‖ ≤ ρ := by
-  -- `2 * P - 1` is unitary, and `2 • (P * X) = (2 * P - 1) * X + X`.
-  have h_two : (2 : ℝ) • (P * X) = (2 * P - 1) * X + X := by
-    rw [sub_mul, one_mul, sub_add_cancel, two_mul, add_mul, two_smul]
-  have h_sum : 2 * ‖P * X‖ ≤ ‖X‖ + ‖X‖ := by
-    grw [← norm_smul_of_nonneg zero_le_two, h_two, norm_add_le,
-      frobenius_norm_mul_of_unitary hP.two_mul_sub_one_mem_unitary.1]
-  linarith
+lemma norm_proj_mul_le (hP : IsStarProjection P) (hX : ‖X‖ ≤ ρ) : ‖P * X‖ ≤ ρ :=
+  (hP.frobenius_norm_mul_le_left X).trans hX
 
 /-- Conjugating by a sign matrix preserves the Frobenius norm. -/
 lemma norm_signMatrix_conj (ε : n → ℤˣ) (A : Matrix n n ℂ) :
@@ -316,6 +311,7 @@ lemma pos_of_mem_spectrum_add_star (h_near : ‖X - 1‖ < 1) {x : ℝ}
   rw [Real.norm_eq_abs] at hnorm
   linarith [neg_le_abs (x - 2)]
 
+open scoped ComplexOrder in
 /-- A matrix `X` at Hilbert–Schmidt distance less than `1` from the identity is accretive, that is,
 `X + Xᴴ` is positive definite. -/
 lemma isAccretive_of_norm_sub_one_lt (h_near : ‖X - 1‖ < 1) : X.IsAccretive := by

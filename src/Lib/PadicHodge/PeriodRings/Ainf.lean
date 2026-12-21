@@ -335,15 +335,18 @@ lemma wittVector_map_algebraMap [CharP S p] (f : R →+* S) (a : ℤ_[p]) :
   simp [← h_comp]
 
 instance [MulSemiringAction M R] : SMulCommClass M ℤ_[p] (WittVector p R) :=
-  ⟨fun _ ↦ map_smul (AlgHom.mk _ (wittVector_map_algebraMap _))⟩
+  ⟨fun _ ↦ map_smul ({ toRingHom := _, commutes' := wittVector_map_algebraMap _ } :
+    WittVector p R →ₐ[ℤ_[p]] WittVector p R)⟩
 
 instance [MulSemiringAction M Ainf] [MulSemiringAction M S] [Algebra ℤ_[p] S] [Algebra Ainf S]
     [IsScalarTower ℤ_[p] Ainf S] [SMulCommClass M ℤ_[p] Ainf] [SMulDistribClass M Ainf S] :
     SMulCommClass M ℤ_[p] S where
-  smul_comm := by simp [← algebraMap_smul Ainf, smul_distrib_smul]
+  smul_comm m n a := by
+    rw [← algebraMap_smul Ainf n a, ← algebraMap_smul Ainf n (m • a), smul_distrib_smul,
+      smul_algebraMap]
 
 instance [CharP S p] [Algebra R S] : IsScalarTower ℤ_[p] (WittVector p R) (WittVector p S) :=
-  .of_algHom ⟨_, wittVector_map_algebraMap _⟩
+  .of_algHom { toRingHom := _, commutes' := wittVector_map_algebraMap _ }
 
 /-- On `O^♭` the Frobenius `φ`, written `frobEnd`, is `x ↦ x ^ p`. -/
 lemma OFlat.frobEnd_apply : frobEnd x = x ^ p := by
@@ -391,7 +394,7 @@ variable {p : ℕ} [ThePrime p]
 /-- The ℤ_p-algebra homomorphism A_inf = W(O^♭) → W(k), for k the residue field of O^♭, that
 applies the residue map O^♭ → k to each Witt coordinate. -/
 noncomputable def toWittResidue : Ainf →ₐ[ℤ_[p]] WittVector p (ResidueField OFlat) :=
-  ⟨map (residue OFlat), wittVector_map_algebraMap (residue OFlat)⟩
+  { toRingHom := map (residue OFlat), commutes' := wittVector_map_algebraMap (residue OFlat) }
 
 variable {k : Type*} [CommRing k] [CharP k p] {a c : WittVector p k}
 
@@ -459,15 +462,13 @@ lemma smul_teichmuller : m • teichmuller p t = teichmuller p (m • t) :=
 /-- The Frobenius `φ` sends the Teichmüller lift `[t]` to `[t] ^ p`. -/
 @[simp]
 lemma frobEnd_teichmuller : frobEnd (teichmuller p t) = teichmuller p t ^ p := by
-  rw [show frobEnd (teichmuller p t) = teichmuller p (frobEnd t) from smul_teichmuller _ t,
-    OFlat.frobEnd_apply, map_pow]
+  simpa only [frobEnd_eq_frobenius] using WittVector.frobenius_teichmuller t
 
 /-- The `j`-th iterate of `φ` sends `[x]` to `[x ^ p ^ j]`. -/
 lemma iterate_frobEnd_teichmuller (j : ℕ) (x : OFlat) :
     frobEnd^[j] (teichmuller p x) = teichmuller p (x ^ p ^ j) := by
-  induction j with
-  | zero => simp
-  | succ j ih => simp [iterate_succ_apply', ih, ← map_pow, ← pow_mul, ← pow_succ]
+  rw [funext frobEnd_eq_frobenius, map_pow]
+  exact WittVector.iterate_frobenius_teichmuller x j
 
 /-- The untilt of `φ ^ n g t` is `(g t^♯) ^ p ^ n`. -/
 lemma untilt_ofAdd_smul (n : ℕ) (g : Gp p) (t : OFlat) :
@@ -730,14 +731,18 @@ A_inf. -/
 lemma tau_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j + 1] a) = 0) :
     tau ∣ a := by
   -- `φ a` is killed by every `θ ∘ φ ^ j`, so `φ τ = μ` divides `φ a`; then apply the bijection `φ`.
-  have h_phi : frobEnd tau ∣ frobEnd a := by simpa using mu_dvd_of_theta_frobEnd h_theta
-  exact (map_dvd_iff (MulEquiv.ofBijective (frobEnd : Ainf →+* Ainf) frobEnd_bijective)).mp h_phi
+  have h_phi : frobEnd tau ∣ frobEnd a := by
+    rw [frobEnd_tau]
+    exact mu_dvd_of_theta_frobEnd fun j ↦ by rw [← Function.iterate_succ_apply]; exact h_theta j
+  obtain ⟨c, hc⟩ := h_phi
+  obtain ⟨d, rfl⟩ := frobEnd_bijective.2 c
+  exact ⟨d, frobEnd_bijective.1 (by rw [hc, map_mul])⟩
 
 /-! ### Primes and adic completeness of `A_inf` -/
 
 /-- `p` is a prime element of `A_inf`, because `A_inf / p = O^♭` is a domain. -/
 lemma Ainf.prime_p : Prime (p : Ainf) :=
-  WittVector.prime_p
+  WittVector.prime_p_iff_isDomain.2 inferInstance
 
 /-- If `p` does not divide `δ`, every non-unit of `A_inf` lies in the radical of `(p, δ)`. -/
 lemma Ainf.mem_radical_of_not_isUnit (h : ¬IsUnit a) (hδ : ¬↑p ∣ δ) :

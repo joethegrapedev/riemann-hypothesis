@@ -115,7 +115,8 @@ members `B` of the family. -/
 lemma New.Variety.absIntegrallyClosedSubrings.exists_cocone_iSup {Λ : Ab} {F : Type} [Field F]
     {D : CommRingCat} [PreValuationRing D] (J : Ideal D) {γ : D →+* F}
     (c : Set (absIntegrallyClosedSubrings γ)) [hc : IsDirectedOrder c] [hne : Nonempty c] :
-    ∃ m : Limits.Cocone (Subtype.mono_coe fun B : absIntegrallyClosedSubrings γ ↦ B ∈ c).functor,
+    ∃ m : Limits.Cocone
+        (Subtype.val_monotone (p := fun B : absIntegrallyClosedSubrings γ ↦ B ∈ c)).functor,
       -- (a) the vertex is the union of the family
       m.pt.val = ⨆ B : c, B.val.val ∧
       -- (b) locally constant functions on the spectrum modulo `J` turn it into a colimit
@@ -518,7 +519,8 @@ lemma New.Variety.ResiduePlace.exists_isAcyclicOver_placesFiniteOn {ℓ : ℕ} [
   -- whose images over all strictly larger rings vanish (injectivity) or lift (surjectivity).
   have h_colim (n : ℕ) {c : Set (absIntegrallyClosedSubrings γ)} [IsDirectedOrder c]
     [hne : Nonempty c] :
-      ∃ m : Limits.Cocone (Subtype.mono_coe fun B : absIntegrallyClosedSubrings γ ↦ B ∈ c).functor,
+      ∃ m : Limits.Cocone
+          (Subtype.val_monotone (p := fun B : absIntegrallyClosedSubrings γ ↦ B ∈ c)).functor,
         IsFilteredColimit (LC.mapCocone m) ∧ IsFilteredColimit ((Coh n).mapCocone m) := by
     -- The cocone point is the union of `c` (`hm_pt`).
     obtain ⟨m, hm_pt, hm_colim⟩ := exists_cocone_iSup (Λ := ⟨ZMod ℓ⟩) J c
@@ -834,8 +836,8 @@ private lemma IsProperOver.map_baseChangeTransition_comp_section {ℓ n : ℕ}
     baseChangeTransition s (ofHom β.toRingHom) (congr(a ≫ ofHom $(β.comp_algebraMap)))
   -- Take a valuation ring `V ⊇ A` of `T` whose maximal ideal contains the kernel of `β`.
   obtain ⟨V, hV, h_ker⟩ : ∃ V : ValuationSubring T, A.toSubring ≤ V.toSubring ∧
-      A.toSubring.subtype '' RingHom.ker β ⊆ V.nonunits :=
-    image_subset_nonunits_valuationSubring _ (RingHom.ker_ne_top β)
+      A.toSubring.subtype '' RingHom.ker (β : A →+* S) ⊆ V.nonunits :=
+    image_subset_nonunits_valuationSubring _ (RingHom.ker_ne_top (β : A →+* S))
   let i : of A ⟶ of V := ofHom (Subring.inclusion hV)
   let toA : fib (a ≫ α ≫ i) ⟶ fib (a ≫ α) := baseChangeTransition s i rfl
   let toS : fib (a ≫ α ≫ i) ⟶ fib a := baseChangeTransition s (α ≫ i) rfl
@@ -1288,14 +1290,19 @@ private lemma IdealFamily.exists_addEquiv_botLocusBaseChange [InvertsPrime A ℓ
     let hT_algebra : Algebra A T.obj := α.hom.toAlgebra
     let B : (ringOf (𝟭 (TestOver A)) ⋙ X).Elements :=
       Functor.elementsMk _ ⟨.of A T.obj, T.property⟩ x
-    let γA : c ⟶ B.obj := ⟨CommAlgCat.ofHom ⟨γ.hom, fun a ↦ congr($(hγ.symm).down.hom' a)⟩⟩
+    let γA : c ⟶ B.obj := ⟨CommAlgCat.ofHom
+      { toRingHom := γ.hom
+        commutes' := fun a ↦ congr($(hγ.symm).down.hom' a) }⟩
     refine ⟨B, ⟨⟨γA⟩, hI⟩, 𝟙 T, ((baseChangeOf ..).map_id_apply ..).symm, fun D z f hf ↦ ?_,
       .comp (hβ B hI) bijective_id⟩
     -- The components of `hf` say that `f` is `A`-linear, sends `x` to the point of `D`, and
     -- carries `γ` to `z`.
-    let fA : B.1 ⟶ D.1 := ⟨CommAlgCat.ofHom ⟨f.1.hom, fun a ↦ congr($hf.1.1.1.1.2.1.1 a).symm⟩⟩
+    let fA : B.1 ⟶ D.1 := ⟨CommAlgCat.ofHom
+      { toRingHom := f.1.hom
+        commutes' := fun a ↦ congr($hf.1.1.1.1.2.1.1 a).symm }⟩
     refine ⟨⟨fA, congr($hf.1.1.1.1.1).symm⟩, ⟨?_, rfl⟩, ?_⟩
-    · exact congr(⟨⟨⟨CommAlgCat.ofHom ⟨$(hf.symm).val.2.down.hom', _⟩⟩⟩, _⟩)
+    · exact congr(⟨⟨⟨CommAlgCat.ofHom { toRingHom := $(hf.symm).val.2.down.hom'
+                                        commutes' := _ }⟩⟩, _⟩)
     · -- Uniqueness: a map `y` with `κ.functor.map y = f` is `fA`.
       rintro y ⟨-, rfl⟩
       rfl

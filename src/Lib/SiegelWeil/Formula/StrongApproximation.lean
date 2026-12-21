@@ -5,6 +5,7 @@ public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
 public import Lib.Adelic.Witt.WittTheorem
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
+public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 
 /-!
 # Strong approximation and constancy of automorphic functions in equal rank
@@ -81,8 +82,10 @@ private lemma exists_radical_prod_actsOnFrame_quasiReflection (v : m → E) (σ 
   let ρ : U W₀.J := quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ
   let c : Matrix m Unit (𝔸 E) := W₀.x⁻¹.val * (replicateCol Unit v).map toAdele
   have hc : cᴴ * (stdForm E s₀ * c) = toAdele (σ + star ↑σ : E) • 1 := by
-    ext1
-    simp [hσ, ← stdForm_vecAtPoint]; rfl
+    refine Matrix.ext fun () () ↦ ?_
+    rw [Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one, hσ,
+      ← stdForm_vecAtPoint]
+    rfl
   -- `M x` lies in the opposite radical; `j` is the purely imaginary element of `WeilData E`.
   let M (x : E) : G E s := H.symm.radicalElement (toAdele x • c)
     (toAdele (-j * x * (j * σ + 1)) • 1)
@@ -160,7 +163,7 @@ lemma exists_torus_mul_rational_fixes (γ : U W₀.J) :
   -- `Γ` is the group of all rational points of `W₀` with this property: those that lift to an
   -- element of the Levi group whose components on `R ∪ R̄` stabilise `D` under left translation.
   let fixing : Subgroup (GL Unit (𝔸 E) × G E s₀) :=
-    ((stabilizer _ᵈᵐᵃ D).unop.comap (closurePart R)).comap H.levi
+    ((stabilizer (G E s)ᵈᵐᵃ D).unop.comap (closurePart R)).comap H.levi
   let Γ : Subgroup (U W₀.J) := (fixing.map (MonoidHom.snd ..)).comap W₀.ratEmbed
   have mem_Γ (δ : U W₀.J) : δ ∈ Γ ↔ ∃ a : GL Unit (𝔸 E), ∀ g : G E s,
       D (closurePart R (H.levi (a, W₀.ratEmbed δ)) * g) = D g := by

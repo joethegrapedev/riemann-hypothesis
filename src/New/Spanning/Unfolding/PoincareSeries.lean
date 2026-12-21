@@ -142,7 +142,7 @@ theorem J_eq_ratGram (X : S.Fits V l kw Y η) : V.J = S.ratGram := by
   -- Compare the two block matrices entry by entry; what is left is arithmetic of the indices.
   simp [Y.gram_eq, X.index_eq, ← ext_iff, gradedGram, Shape.besselIndexEquiv, splitGram, middleGram,
     Fin.rev, Matrix.one_apply, Nat.Prime.ne_zero]
-  lia
+  grind
 
 /-- The isomorphism from the rational points of the unitary group of S onto the discrete
 subgroup Γ of V, given by `New.Space.ratEmbed`. -/
@@ -190,7 +190,6 @@ def realHomeomorph : (NumberField.InfinitePlace E → USign ε) ≃ₜ
 theorem realHomeomorph_mul_right (x z : GInf E ε) (v : NumberField.InfinitePlace E) :
     X.realHomeomorph (x * z) v = X.realHomeomorph x v * DiscreteSeries.frameEquiv.symm (z v) := by
   simp [realHomeomorph, mul_assoc]
-  rfl
 
 /-- The homeomorphism `X.realHomeomorph` turns left translation by g into left translation by the
 infinite part of `X.adelicEquiv g`. -/
@@ -829,7 +828,7 @@ lemma New.Shape.submatrix_fromBlocks_besselIndexEquiv (𝔰 : Shape) {R : Type*}
       fromBlocks 1 0 0 (fromBlocks (fromBlocks m 0 0 1) 0 0 1) := by
   -- Compare entries block by block; what is left is arithmetic of the string indices.
   ext (i | (i | i) | i) (j | (j | j) | j) <;>
-    simp [besselIndexEquiv, Matrix.one_apply, Fin.ext_iff] <;> lia
+    simp [besselIndexEquiv, Matrix.one_apply, Fin.ext_iff] <;> grind
 
 open Matrix in
 /-- A Kronecker product acts on a product vector factor by factor. -/

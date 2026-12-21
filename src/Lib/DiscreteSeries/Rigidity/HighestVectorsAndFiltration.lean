@@ -14,6 +14,8 @@ import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
 import Lib.General.Analysis.GaussianIntegral
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.LinearAlgebra.Eigenvalues
+import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
+import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation
 
 /-!
 # K-highest vectors, norm bounds, Casimir growth on the filtration, and analytic vectors
@@ -72,6 +74,7 @@ vectors, Ann. of Math. 70 (1959) 572-615.
 @[expose] public section
 
 open Finset Submodule
+open scoped WithCStarModule
 
 namespace New
 
@@ -380,14 +383,17 @@ theorem HCParam.IsKHighest.casimirK_bound_of_highest (hx : l.IsKHighest ρ ν x)
   let T : End ℂ H := α • D * ρ.casimirK ε - β • D
   let B : End ℂ U := U.orthogonalProjectionOnto.toLinearMap ∘ₗ T.domRestrict U
   have hB_symm : B.IsSymmetric :=
-    fun _ ↦ by simp [B, T, ← inner_conj_symm (D _), ← hD_form, hJ.sum_inner_casimirK hρ]
+    fun _ ↦ by simp [B, T, ← inner_conj_symm (D _), ← hD_form, hJ.sum_inner_casimirK hρ,
+      inner_smul_left_eq_star_smul, inner_smul_right_eq_smul,
+      -Submodule.coe_orthogonalProjectionOnto_apply]
   suffices h_nonneg : ∀ e : ℝ, HasEigenvalue B e → 0 ≤ e by
     -- In an eigenvector basis `B` is a diagonal matrix with nonnegative entries.
     have hB_pos : B.IsPositive := by
       simpa [← B.posSemidef_toMatrix_iff (hB_symm.eigenvectorBasis rfl),
         hB_symm.toMatrix_eigenvectorBasis] using
         fun t ↦ h_nonneg _ (hB_symm.hasEigenvalue_eigenvalues rfl t)
-    simpa [B, T, ← hD_form, sq] using hB_pos.re_inner_nonneg_right ⟨y, hy⟩
+    simpa [B, T, ← hD_form, sq, inner_sub_right, inner_smul_right_eq_smul] using
+      hB_pos.re_inner_nonneg_right ⟨y, hy⟩
   intro e h_eigenvalue
   -- The eigenspace `W` of `B` for `e`: the `z ∈ U` with `T z - e z` orthogonal to `U`.
   let W : Submodule ℂ H := U ⊓ Uᗮ.comap (T - (e : ℂ) • 1)
@@ -1042,18 +1048,16 @@ theorem HCParam.IsKHighest.coeffMap_eq_zero [InnerProductSpace ℂ H] {ρ : GlMo
 /-- If `ρ` is the derivative of `ϖ` along `ι` (at `1`), then `v ↦ φ (ϖ g (ι v))` is a coefficient
 map for `ρ` (at every point of the group), for each continuous linear map `φ`. -/
 theorem IsDerivedAction.isCoeffMap (hd : IsDerivedAction ϖ ι ρ) [NormedSpace ℂ H] (φ : X →L[ℂ] H) :
-    ρ.IsCoeffMap fun g : U (signMatrix ε) ↦ (φ ∘L ϖ g).toLinearMap ∘ₗ ι := by
-  intro g Y v t
-  -- one-parameter group law, to move the base point of the derivative from `0` to `t`
-  have h_exp (s : ℝ) : expU (s • Y) = expU (t • Y) * expU ((s - t) • Y) := by
-    ext; simp [← exp_add_of_commute, ← add_smul, commute_iff_eq, smul_comm t]
-  have h_shift : HasDerivAt (fun s : ℝ ↦ ϖ (expU ((s - t) • Y)) (ι v)) (ι (ρ Y v)) t :=
-    .comp_sub_const t t (by simpa using hd Y v)
-  have h_fun (s : ℝ) : φ (ϖ (g * expU (s • Y)) (ι v)) =
-      (φ ∘L ϖ (g * expU (t • Y))) (ϖ (expU ((s - t) • Y)) (ι v)) := by
-    simp [rep_apply_apply, -map_mul, mul_assoc, ← h_exp]
-  simpa [h_fun, -map_mul] using h_shift.map_clm (φ ∘L ϖ (g * expU (t • Y)))
- 
+    ρ.IsCoeffMap fun g : U (signMatrix ε) ↦ (φ ∘L ϖ g).toLinearMap ∘ₗ ι := fun g Y v t ↦ by
+  have exp_eq (Z : unitaryLieAlgebraOf (signMatrix ε)) :
+      TauCeti.expU Z = expU ⟨Z, add_eq_zero_iff_eq_neg.2 (mem_unitaryLieAlgebraOf_iff.1 Z.2)⟩ :=
+    Subtype.ext (Units.ext (TauCeti.coe_expU Z))
+  have derived : TauCeti.DiscreteSeries.IsDerivedAction ϖ ι ρ.toLieHom :=
+    TauCeti.DiscreteSeries.isDerivedAction_iff.2 fun Z w ↦ by simpa only [exp_eq] using! (hd
+      ⟨Z, add_eq_zero_iff_eq_neg.2 (mem_unitaryLieAlgebraOf_iff.1 Z.2)⟩ w)
+  simpa only [exp_eq] using! (TauCeti.DiscreteSeries.isCoeffMap_iff.1 (derived.isCoeffMap φ)) g
+    ⟨Y, mem_unitaryLieAlgebraOf_iff.2 (eq_neg_of_add_eq_zero_left Y.2)⟩ v t
+
 /-- The invariant form `B` of a unitary representation `ϖ` (`New.IsUnitaryRep A ϖ B`: `B` is
 conjugate symmetric, positive definite and `ϖ`-invariant; `A` is not used here) is the inner product
 of an inner product space `H`, in the universe of `X` and linearly isomorphic to `X`, and the group
@@ -1063,16 +1067,14 @@ theorem IsUnitaryRep.exists_innerProductSpace (hp : IsUnitaryRep A ϖ B) :
     ∃ (H : type_of% X) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℂ H) (j : X ≃ₗ[ℂ] H),
       (∀ x y : X, ⟪j x, j y⟫_ℂ = B x y) ∧ ∀ (g : USign ε) (x : X), ‖j (ϖ g x)‖ = ‖j x‖ := by
   -- Take `X` itself, with the norm and the inner product defined by `B`, and `j = 1`.
-  let core : InnerProductSpace.Core ℂ X :=
-    { inner x y := B x y
-      conj_inner_symm x y := hp.conj_symm y x
-      re_inner_nonneg x := by by_cases hx : x = 0 <;> simp [hx, hp.pos, le_of_lt]
-      add_left := by simp
-      smul_left := by simp
-      definite x hx := by_contra fun h_ne ↦ by simpa [hx] using hp.pos x h_ne }
-  refine ⟨X, Core.toNormedAddCommGroup (cd := core), .ofCore _, 1, fun x y ↦ rfl, fun g x ↦ ?_⟩
-  -- the new norm is `√(B x x).re`, and `B` is invariant
-  exact congrArg Real.sqrt (congrArg Complex.re (hp.invariant g x x))
+  let form : X →ₗ⋆[ℂ] X →ₗ[ℂ] ℂ := (ContinuousLinearMap.coeLM ℂ).comp B.toLinearMap
+  have h_symm : form.IsSymm := ⟨hp.conj_symm⟩
+  let core := h_symm.innerProductCore hp.pos
+  have h_inner : ∀ x y, core.inner x y = B x y := h_symm.innerProductCore_inner hp.pos
+  refine ⟨X, core.toNormedAddCommGroup, .ofCore core.toCore, 1, h_inner, fun g x ↦ ?_⟩
+  -- The new norm is `√(B x x).re`, and `B` is invariant.
+  change Real.sqrt (core.inner (ϖ g x) (ϖ g x)).re = Real.sqrt (core.inner x x).re
+  rw [h_inner, h_inner, hp.invariant g x x]
 
 /-- For a form `B` invariant under `ϖ` (`New.IsUnitaryRep A ϖ B`; only the invariance is used), the
 adjoint of `ϖ g` is `ϖ g⁻¹`. -/

@@ -224,8 +224,8 @@ lemma exists_isTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2) :
         (extClass_sign_comm (shortExact_abTensor_restrictAlong φ h_exact) y)
         (extClass_sign_comm (shortExact_abTensor_restrictAlong φ h_exact₁) y)
         (naturality (abTensor.flip.map (φ.whiskerLeft u)) (DirectSum.of _ a y))
-    | zero => simp only [map_zero, AddMonoidHom.zero_apply]
-    | add y y' hy hy' => simp only [map_add, AddMonoidHom.add_apply, hy, hy']
+    | zero => simp only [map_zero, _root_.zero_apply]
+    | add y y' hy hy' => simp only [map_add, add_apply, hy, hy']
   · intro D instD φ S instS
     rw [TotalH.map_map]
     exact (map_extClass_comp_comp_mk₀ (restrictAlong φ ⋙ abTensor.obj S) h_exact h_exact₁ u).symm
@@ -662,7 +662,7 @@ def IdealFamily.topLocus : Subfunctor (onePointFunctor C) where
 lemma IdealFamily.exists_notMem_eq_top {c : C} {m : Ideal (ι.obj c)} (h_not_le : ¬I.ideal c ≤ m) :
     ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map (X := c) (Y := d) f a) → I.ideal d = ⊤ := by
   -- any `a ∈ I.ideal c` outside `m` will do: a map that inverts `a` puts a unit into `I.ideal d`
-  obtain ⟨a, haI, ham⟩ := IsConcreteLE.not_le_iff_exists.1 h_not_le
+  obtain ⟨a, haI, ham⟩ := not_le_iff_exists_mem_notMem.1 h_not_le
   exact ⟨a, ham, fun d f hf ↦
     eq_top_of_isUnit_mem _ ((I.map_eq f).le (mem_map_of_mem _ haI)) hf⟩
 
@@ -725,7 +725,7 @@ lemma TestOver.exists_quotient (B : TestOver A) (I : Ideal ((ringOf (𝟭 (TestO
       Surjective π.hom.hom' ∧
       (∀ (E : TestOver A) (f : B ⟶ E),
         ⟨f⟩ ∈ killingMaps (ringOf (𝟭 (TestOver A))) I E → ∃! k : D ⟶ E, π ≫ k = f) ∧
-      I.map π.hom.hom' = ⊥ := by
+      I.map (π.hom.hom' : B.obj →+* D.obj) = ⊥ := by
   -- `D` is the quotient of `B` by the radical of `I`, a test since the radical is a radical ideal
   let J : Ideal B.obj := I
   let : J.radical.IsTwoSided := ⟨fun b hb ↦ mul_comm b _ ▸ J.radical.smul_mem b hb⟩

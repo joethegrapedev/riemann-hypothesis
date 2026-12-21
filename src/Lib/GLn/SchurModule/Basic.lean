@@ -610,11 +610,8 @@ lemma fockPairing_eq_sum : fockPairing R p q =
   simp [fockPairing, jetPairing_eq_sum]
 
 /-- The Fock pairing is symmetric. -/
-lemma fockPairing_comm : fockPairing R p q = fockPairing R q p := by
-  -- Both sides are sums of `p.coeff d * d! * q.coeff d`; the terms outside the common support
-  -- vanish.
-  rw [fockPairing_eq_sum, fockPairing_eq_sum]
-  exact sum_congr_of_eq_on_inter (by simp +contextual) (by simp +contextual) fun d _ _ ↦ by ring
+lemma fockPairing_comm : fockPairing R p q = fockPairing R q p :=
+  jetPairing_comm p q
 
 /-- The Fock pairing commutes with a change of coefficients along a ring homomorphism `φ`. -/
 lemma map_fockPairing :
@@ -633,28 +630,31 @@ private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) 
     (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
       ∑ b : n' τ, z τ b a • rowSubst z (Q.pderiv (⟨τ, b⟩, k)) := by
   classical
-  -- By induction on `Q` (Leibniz rule).
-  induction Q using MvPolynomial.induction_on with
-  | C r => simp [rowSubst]
-  | add Q₁ Q₂ h₁ h₂ => simp [h₁, h₂, sum_add_distrib, smul_add]
-  | mul_X Q j h_Q =>
-    -- The Leibniz rule for `rowSubst z Q * rowSubst z (X j)`; the derivative of `rowSubst z (X j)`
-    -- is an entry of `z`.
-    obtain ⟨⟨τ', b'⟩, k'⟩ := j
-    -- Both sides are `z τ b' a • rowSubst z Q` if `τ' = τ` and `k' = k`, and `0` otherwise;
-    -- `aesop` matches the dependent pairs.
-    suffices h : (rowSubst z Q * ∑ x : n τ',
-          if (τ' = τ ∧ x ≍ a) ∧ k' = k then z τ' b' x • 1 else 0) =
-        ∑ x : n' τ, if (τ' = τ ∧ b' ≍ x) ∧ k' = k then z τ x a • rowSubst z Q else 0 by
-      simpa [h_Q, mul_sum (ι := n' _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add,
-        rowSubst_X] using h
-    aesop (add simp ite_and)
+  -- Sum the chain rule over the variables of `Q` and the variables in block `τ`, column `k`.
+  -- Differentiating `rowSubst z (X (⟨t, b⟩, j))` in `(⟨τ, a⟩, k)` gives the entry
+  -- `z τ b a` when `t = τ` and `j = k`, and zero otherwise.
+  let column : n' τ ↪ (Σ t, n' t) × ℕ :=
+    ⟨fun b ↦ (⟨τ, b⟩, k), fun _ _ h ↦ sigma_mk_injective (congrArg Prod.fst h)⟩
+  let rows := univ.map column
+  have h_chain : (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
+      ∑ i ∈ Q.vars ∪ rows, rowSubst z (Q.pderiv i) * (rowSubst z (X i)).pderiv (⟨τ, a⟩, k) := by
+    have h := pderiv_aeval_of_vars_subset (rowSubst z ∘ X) (⟨τ, a⟩, k) (p := Q)
+      (s := Q.vars ∪ rows) subset_union_left
+    rwa [← aeval_unique] at h
+  rw [h_chain, ← sum_subset (subset_union_right : rows ⊆ Q.vars ∪ rows)]
+  · rw [show rows = univ.map column from rfl, sum_map]
+    have h_column (b : n' τ) : column b = (⟨τ, b⟩, k) := rfl
+    simp [h_column, rowSubst_X, Pi.single_apply, apply_ite]
+  · rintro ⟨⟨t, b⟩, j⟩ - hi
+    have h_outside (c : n t) : ¬ ((t = τ ∧ c ≍ a) ∧ j = k) := by
+      rintro ⟨⟨rfl, _⟩, rfl⟩
+      exact hi (mem_map.mpr ⟨b, mem_univ _, rfl⟩)
+    simp [rowSubst_X, h_outside]
 
 /-- The adjoint of substitution by `z` for the Fock pairing is substitution by the transposes. -/
 lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
     ∀ q : MvPolynomial (((τ : Φ) × n τ) × ℕ) R,
       fockPairing R (rowSubst z p) q = fockPairing R p (rowSubst (fun τ : Φ ↦ (z τ)ᵀ) q) := by
-  classical
   set w : MatrixPoly ((τ : Φ) × n τ) R →ₐ[R] MatrixPoly ((τ : Φ) × n' τ) R :=
     rowSubst fun τ ↦ (z τ)ᵀ
   -- The chain rule for the transposed substitution `w`.
@@ -663,7 +663,13 @@ lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
     pderiv_rowSubst (z := fun τ ↦ (z τ)ᵀ) q τ b k
   -- Induction on `p`: multiplication by a variable is adjoint to the partial derivative.
   induction p using MvPolynomial.induction_on with
-  | C a => simp [w, fockPairing_C, rowSubst]
+  | C a =>
+    intro q
+    -- `w` substitutes linear forms, so it keeps the constant coefficient.
+    induction q using MvPolynomial.induction_on with
+    | C b => simp [w, fockPairing_C]
+    | add q₁ q₂ h₁ h₂ => simp_all [w, fockPairing_C, mul_add]
+    | mul_X q i h_q => simp [w, fockPairing_C, rowSubst]
   | add p₁ p₂ h₁ h₂ => simp [h₁, h₂]
   | mul_X p j h_p =>
     intro q

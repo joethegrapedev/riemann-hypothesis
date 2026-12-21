@@ -9,13 +9,6 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 public import TauCeti.Topology.Algebra.UniformMulAction
 public import TauCeti.Topology.MetricSpace.IsometricSMul
-import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.Topology.Algebra.Nonarchimedean.Completion
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.RingTheory.Perfectoid.Untilt
@@ -140,7 +133,11 @@ instance : UniformContinuousConstSMul ℤ_[p] (PadicAlgCl p) :=
 
 /-- The absolute Galois group of `ℚ_p` stabilises the valuation ring of `ℚ̄_p`. -/
 lemma mem_decompGroup_intQpBar : g ∈ decompGroup (Gp p) (intQpBar p) :=
-  mem_decompGroup_iff.mpr fun x ↦ by simp [← nndist_zero_right, ← nndist_smul g x]
+  mem_decompGroup_iff.mpr fun x ↦ by
+    have h : ‖g x‖₊ = ‖x‖₊ := by
+      rw [← AlgEquiv.smul_def, ← nnDist_zero_right, ← nnDist_zero_right, ← nnDist_smul g x 0,
+        smul_zero]
+    simp [h]
 
 /-- On `ℚ̄_p`, the Frobenius congruence for `q` is the norm bound `‖g • x - x ^ q‖ < 1` on
 the closed unit ball. -/

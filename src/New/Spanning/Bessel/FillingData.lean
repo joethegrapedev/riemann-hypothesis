@@ -1,10 +1,6 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Analysis.Matrix.Order
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
-import Mathlib.Tactic.Monotonicity.Lemmas
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.UpperBound.Objects.Rows
@@ -73,7 +69,7 @@ The Bessel function at each real place is built at a stationary point given by
 section BesselSystemExists
 
 open MeasureTheory Matrix Finset Fintype Filling RealPlace DiscreteSeries Norms.L2Operator CStarRing
-  MatrixOrder ConjAct
+  MatrixOrder ConjAct ComplexOrder
 
 variable {P : Parameters} (D : Data P)
 
@@ -90,7 +86,7 @@ lemma nonempty_unitarySignFrameY : Nonempty (UnitarySignFrame D.shape (D.signsY 
              convert! hp_form
              simp [← ext_iff, gradedGram, Shape.besselIndexEquiv, splitGram, middleGram,
                Fin.rev, Matrix.one_apply]
-             lia
+             grind
            mem_unitary := ⟨hp_unitary rfl, Units.inv_mul _⟩ }⟩
 
 /-- An orthonormal frame with the signs of `Y₀`. -/

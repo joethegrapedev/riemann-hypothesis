@@ -243,11 +243,13 @@ private lemma exists_contDiff_exp_mul_sub_eq {L : Matrix m m ℂ → Matrix m m 
     obtain ⟨L', hL'⟩ := (hL_smooth.of_le le_top).differentiable_one 1
     open Norms.L2Operator in
       -- The product rule gives `(id - L') + L'`.
-      refine ((HasFDerivAt.comp 1 (by simpa only [hL₁] using hasFDerivAt_exp_zero) hL').fun_mul'
+      refine ((HasFDerivAt.comp 1 (by rw [hL₁]; exact hasFDerivAt_exp_zero) hL').fun_mul'
         ((hasFDerivAt_id 1).fun_sub hL')).congr_fderiv ?_
       simp only [hL₁, Function.comp_apply, NormedSpace.exp_zero, sub_zero, id, one_smul,
         MulOpposite.op_one]
-      exact sub_add_cancel _ L'
+      ext x : 1
+      change x - L' x + (1 : (Matrix m m ℂ)ᵐᵒᵖ) • (L' x) = x
+      simp
   have hT : ContDiffAt ℝ ω T 1 :=
     (contDiff_mat_mul (TauCeti.contDiff_matrix_exp.comp hL_smooth)
       (contDiff_id.sub hL_smooth)).contDiffAt
@@ -328,7 +330,7 @@ lemma isSchwartzVector_realBoxProd {ι ι₁ ι₂ : Type*} [Fintype ι] [Decida
       · exact (nnNorm_le_pi_nnNorm p.1 i).trans le_self_add
       · exact (nnNorm_le_pi_nnNorm p.2 i).trans le_add_self
     rw [← mul_pow]
-    refine pow_le_pow_left' ((add_le_add_right h_norm 1).trans ?_) N
+    refine pow_le_pow_left ((add_le_add_right h_norm 1).trans ?_) N
     calc
       _ ≤ 1 + (‖p.1‖ₑ + ‖p.2‖ₑ) + ‖p.1‖ₑ * ‖p.2‖ₑ := le_self_add
       _ = _ := by ring

@@ -2,8 +2,8 @@ module
 
 import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.Algebra.Order.Star.Rat
-import all TauCeti.Algebra.Category.Ring.ProjectiveLine
-public import TauCeti.Algebra.Category.Ring.ProjectiveLine
+import all TauCeti.Algebra.Category.Ring.Projective.Line
+public import TauCeti.Algebra.Category.Ring.Projective.Line
 public import Lib.Cohomology.TorsionTheories
 public import Lib.Cohomology.LerayHirsch
 public import Lib.PadicComparison.HodgeTate.ExtCocycles
@@ -186,7 +186,7 @@ private lemma tateModule_apply_inv_mem_rootsOfUnity {c : C} (t : tateModule g c)
     (t.val (1 / ℓ)).down ∈ rootsOfUnity ℓ ((ringOf g).obj c) := by
   have h_pow : ℓ • t.val (1 / ℓ) = 0 := by
     calc ℓ • t.val (1 / ℓ) = (ℓ • t.val.comp (.mulRight (ℓ : ℚ)⁻¹)) 1 := by
-          simp only [AddMonoidHom.nsmul_apply, AddMonoidHom.comp_apply,
+          simp only [smul_apply, AddMonoidHom.comp_apply,
             AddMonoidHom.mulRight_apply, one_mul, one_div]
       _ = t.val 1 := by rw [AddMonoidHom.nsmul_comp_mulRight_inv_natCast]
       _ = 0 := t.property

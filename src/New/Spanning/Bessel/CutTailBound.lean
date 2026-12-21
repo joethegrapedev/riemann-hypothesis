@@ -271,13 +271,16 @@ lemma exists_enorm_sq_mul_eq {q : ℝ≥0∞} (hq_ne : q ≠ 0) (hq_fin : q ≠ 
 between. -/
 noncomputable def besselCutoff (R t : ℝ) : ℝ := TauCeti.ramp 0 1 (2 - 2 * t / R)
 
+/-- The cutoff `besselCutoff R t` lies in `[0, 1]`. -/
 lemma besselCutoff_mem_Icc (R t : ℝ) : besselCutoff R t ∈ Icc (0 : ℝ) 1 :=
   ⟨TauCeti.ramp_nonneg .., TauCeti.ramp_le_one ..⟩
 
+/-- For `0 < R` and `t ≤ R / 2`, the cutoff `besselCutoff R t` is `1`. -/
 lemma besselCutoff_eq_one {R t : ℝ} (hR : 0 < R) (ht : t ≤ R / 2) : besselCutoff R t = 1 := by
   have h_le : 2 * t / R ≤ 1 := (div_le_one hR).2 (by linarith)
   exact TauCeti.ramp_eq_one (s := 0) (δ := 1) (x := 2 - 2 * t / R) (by norm_num) (by linarith)
 
+/-- For `0 < R` and `R ≤ t`, the cutoff `besselCutoff R t` is `0`. -/
 lemma besselCutoff_eq_zero {R t : ℝ} (hR : 0 < R) (ht : R ≤ t) : besselCutoff R t = 0 := by
   have h_ge : 2 ≤ 2 * t / R := (le_div_iff₀ hR).2 (by linarith)
   exact TauCeti.ramp_eq_zero (s := 0) (δ := 1) (x := 2 - 2 * t / R) (by norm_num) (by linarith)
@@ -300,23 +303,24 @@ section
 
 omit [DecidableEq I]
 
+/-- The cut `besselCut b F` at `y` is `F y` multiplied by the cutoff of radius `b ^ (6 * 𝔰.n + 2)`
+evaluated at the length `besselLength y`. -/
 lemma besselCut_apply (y : 𝔰.G₁) :
     besselCut b F y = besselCutoff (b ^ (6 * 𝔰.n + 2)) (besselLength y) • F y := rfl
 
 /-- `besselCut b F y` is `F y` multiplied by a number in `[0, 1]`, so its norm is at most
 `‖F y‖`. -/
 lemma enorm_besselCut_le (y : 𝔰.G₁) : ‖besselCut b F y‖ₑ ≤ ‖F y‖ₑ := by
-  obtain ⟨h_nonneg, h_le⟩ := besselCutoff_mem_Icc (b ^ (6 * 𝔰.n + 2)) (besselLength y)
-  rw [besselCut_apply, eNorm_le_iff_norm_le, norm_smul, Real.norm_of_nonneg h_nonneg]
-  exact mul_le_of_le_one_left (norm_nonneg _) h_le
+  rw [besselCut_apply, eNorm_le_iff_norm_le]
+  exact norm_smul_le_of_le_one _ le_rfl (besselCutoff_mem_Icc _ _)
 
 /-- `besselCut b F y` is `F y` multiplied by a number in `[0, 1]` (a cutoff evaluated at
 `besselLength y`), so it differs from `F y` by at most `‖F y‖`. -/
 lemma enorm_besselCut_sub_le (y : 𝔰.G₁) : ‖besselCut b F y - F y‖ₑ ≤ ‖F y‖ₑ := by
-  obtain ⟨_, _⟩ := besselCutoff_mem_Icc (b ^ (6 * 𝔰.n + 2)) (besselLength y)
+  rw [eNorm_le_iff_norm_le, norm_sub_rev, besselCut_apply]
   nth_rw 1 [← one_smul ℝ (F y)]
-  rw [besselCut_apply, ← sub_smul, eNorm_le_iff_norm_le, norm_smul]
-  exact mul_le_of_le_one_left (norm_nonneg _) (abs_le.2 ⟨by linarith, by linarith⟩)
+  rw [← sub_smul]
+  exact norm_smul_le_of_le_one _ le_rfl (Icc.mem_iff_one_sub_mem.mp (besselCutoff_mem_Icc _ _))
 
 /-- Where the cut of `F` is nonzero, the length is at most `b ^ (6 n + 2)` (`InCut`). -/
 lemma inCut_of_besselCut_ne_zero (hb : 0 < b) {y : 𝔰.G₁} (hy : besselCut b F y ≠ 0) :
@@ -631,7 +635,7 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
         | .cut => hF.besselCut
       lintegral_sq_full_eq := hF_norm
       lintegral_sq_cut_le :=
-        (lintegral_mono fun y ↦ pow_le_pow_left' (enorm_besselCut_le y) 2).trans_eq hF_norm
+        (lintegral_mono fun y ↦ pow_le_pow_left (enorm_besselCut_le y) 2).trans_eq hF_norm
       inCut_of_ne_zero y := inCut_of_besselCut_ne_zero hb_pos
       lintegral_sq_sub_le := hw.lintegral_sq_besselCut_sub_le hb_two hr
       lt_besselLength_of_ne y := lt_besselLength_of_besselCut_ne hb_pos

@@ -14,6 +14,7 @@ import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Cohomology.Etale.Basic
 import Lib.GLn.SchurModule.SchurNorm
 import Lib.Weil.Unramified.HeckeGL
+public import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # ℓ-adic models of algebraic forms and congruences that change the weight
@@ -353,7 +354,7 @@ private lemma mem_uniformClosure_nablaEval {l N : ℕ} {Φ : Type} [Fact l.Prime
   refine mem_uniformClosure.2 fun ε hε ↦ ?_
   obtain ⟨g, hg, h_near⟩ :=
     exists_mem_norm_sub_le_of_eq_on_multiplier_fibers (nablaEvalSpan z v) ⟨φ, hφ⟩ h_local hε
-  refine ⟨g, mapsTo_span (f := coeFnLinearMap k) ?_ hg, (norm_le _ hε.le).mp h_near⟩
+  refine ⟨g, mapsTo_span (f := FunLike.coeLinearMap k _) ?_ hg, (norm_le _ hε.le).mp h_near⟩
   rintro _ ⟨d, F, hF, rfl⟩
   exact ⟨d, F, hF, rfl⟩
 

@@ -5,6 +5,7 @@ public import TauCeti.LinearAlgebra.Matrix.GramSize.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GramSize.Determinant
+import TauCeti.LinearAlgebra.Matrix.GramSize.Lengths
 
 /-!
 # Sizes, lengths and balanced frames
@@ -476,10 +477,8 @@ def IsHead (j : ℕ) (p : ℕ → Aˣ) : Prop :=
 
 /-- If the head `p` of length `j` is adapted to the sizes `S` (the inverses of the products p₀ ⋯
 p_(l-1), l ≤ j, have size 1), so is the head `star p` of its conjugates. -/
-lemma IsHead.star_head (hp : S.IsHead j p) : S.IsHead j (star p) := by
-  intro l hl
-  have h := S.neg_mem_iff_and_star_mem_iff.right.mpr (hp l hl)
-  rwa [← Units.coe_star, star_inv, star_prod] at h
+lemma IsHead.star_head (hp : S.IsHead j p) : S.IsHead j (star p) :=
+  S.toGramSize.isHead_iff.mp (S.toGramSize.isHead_iff.mpr hp).star
 
 /-- A number of size i has every larger size. -/
 lemma mem_ofSize_mono (h : α ∈ S.ofSize i) (hij : i ≤ j := by lia) : α ∈ S.ofSize j :=
@@ -549,9 +548,7 @@ lemma HasMatrixSize.mulVec (hX : S.HasMatrixSize i X) (hv : v ∈ S.vecsOfSize j
 /-- The product of matrices of sizes i and j has size i + j + 1. -/
 lemma HasMatrixSize.mul {Y : Matrix 𝔰.BesselIndex n A} (hX : S.HasMatrixSize i X)
     (hY : S.HasMatrixSize j Y) : S.HasMatrixSize (i + j + 1) (X * Y) :=
-  fun a b ↦ by
-    rw [mul_apply']
-    exact dotProduct_mem_ofSize (fun m _ ↦ hX a m) fun m ↦ hY m b
+  fun a b ↦ hX.mulVec (v := Y.col b) (fun m ↦ hY m b) a
 
 /-- A vector of size i has every larger size. -/
 lemma mem_vecsOfSize_mono {v : n → A} (h : v ∈ S.vecsOfSize i) (hij : i ≤ j := by lia) :
@@ -666,8 +663,8 @@ lemma adjoint_apply_mem_ofSize {T : 𝔰.Form A} [IsHermitianUnit T.splitGram] {
     exact dotProduct_mem_ofSize (fun n hn ↦ star_mem_ofSize (hY n hn m))
       fun n ↦ hasMatrixSize_splitGram n b
   have h_gram_inv : S.HasMatrixSize 1 T.splitGram⁻¹ := S.splitGram_and_inv_mem.right
-  rw [hX, mul_apply']
-  exact mem_ofSize_mono (dotProduct_mem_ofSize (fun n _ ↦ h_gram_inv a n) h_col) (by omega)
+  rw [hX]
+  exact mem_ofSize_mono (h_gram_inv.mulVec (v := (Yᴴ * T.splitGram).col b) h_col a) (by omega)
 
 /-- If the matrix of x, an element of the unitary group of J = `T.splitGram`, has size i, then the
 matrix of x⁻¹ has size i + 4, since J x⁻¹ = xᴴ J. -/
