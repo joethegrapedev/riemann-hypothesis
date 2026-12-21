@@ -112,7 +112,7 @@ noncomputable def DescentPair.thetaLift [Nonempty r] {l : NumberField.InfinitePl
     refine mem_levelSpace.2 fun k ↦ ?_
     have h_datum := O.omega_fockDatum_star 1 k (highestVector O.columnCount O.paramV)
     simp only [map_one, one_apply_eq_self, star_highestVector] at h_datum
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, ← toAlgForm_formRep,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← toAlgForm_formRep,
       hfit.isArrow_fockDatum.formRep_formLift_of_eq_smul h_datum, map_one, one_apply_eq_self,
       map_smul]
 
@@ -423,9 +423,9 @@ lemma DescentPair.exists_reductionGL_eq_submatrix_of_blockFn_ne_zero
     | .inl i => by simp only [h_chosen, isUnit_one]
     | .inr i =>
       (isUnit_iff_isUnit_det _).2 (MulChar.apply_ne_zero_iff.1 (hx_twist i (mem_univ i)))
-  obtain ⟨k, hk⟩ : ∃ k : stdLevel E r, stdLevel.reduceFamily O.placeAt k = fun i ↦
-    (h_unit i).unit :=
-    (exists_reduceFamily_eq _).imp fun _ ↦ And.right
+  let s i := (h_unit i).unit
+  let k : stdLevel E r := liftResidue s
+  have hk : stdLevel.reduceFamily O.placeAt k = s := reduceFamily_liftResidue s
   have h_reduce (i : O.ChosenIndex ⊕ O.TwistIndex) :
       (stdLevel.reduceAt (O.placeAt i) k).val = block i := congrArg Units.val (congrFun hk i)
   have h_one : stdLevel.reduceFamily O.chosenPlace k = 1 :=

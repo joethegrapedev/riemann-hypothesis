@@ -1,13 +1,7 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import Lib.ClassField.Global.CMSplittingCharacters
 public import New.Determinant.Twist.FitTwists
@@ -109,7 +103,7 @@ theorem isLiftSetting_descentPair (j : D.LiftIndex)
   have h_good (i : Fin 2) :
       (∀ w : D.ChosenPlace i, IsAllowedPolynomial (P.q₂ D.towerExp) (card D.RowIndex) (c ⟨i, w⟩)) ∧
       ∃ w : D.ChosenPlace i, IsPrimitivePolynomial (card D.RowIndex) (c ⟨i, w⟩) :=
-    mem_goodTuples.1 (mem_piFinset.1 (mem_map_equiv.1 hc) i)
+    mem_goodTuples.1 (D.mem_goodTupleFamilies.1 hc i)
   refine
     { toLevelPlaces_eq := rfl
       exists_tamePart_eq_chiMLocal_zpow_mul := ⟨j, j.property, rfl⟩
@@ -585,7 +579,8 @@ theorem isFiniteTypeAt_and_hasJumpsAt_of_conjPlace {R : GalRep ℓ D.E m} {k : �
           JumpsRelAt R A rel J) ∧
       ∀ s ∈ Set.univ, ∀ {Q : (PadicAlgCl ℓ)[X]},
         PolyKillsAt (twistedDual R k) (conjPlace A) s Q → PolyKillsAt R A (conjGal s) Q :=
-    local_clauses_of_retract (A := A) cmConj starRingAut.toRingHom (by simp) (by simp [conjGal])
+    local_clauses_of_retract (A := A) cmConj starRingAut.toRingHom (by simp [starRingEnd_apply])
+      (by simp [conjGal])
       (Homeomorph.mk ⟨_, _, conjGal_conjGal, conjGal_conjGal⟩).isOpenEmbedding Filter.univ_mem
       (fun g _ ↦ hPm g) Pm.inv_val
   obtain ⟨h_fin', h_poly⟩ := isFiniteTypeAt_and_polyKillsAt_twistedDual (k := k) h_fin

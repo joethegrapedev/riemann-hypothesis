@@ -55,7 +55,7 @@ theorem norm_det_blockDiagPart (σ : ℤˣ) (g : USign ε) :
     aesop (add simp blockDiagPart)
   -- there are only two signs, so `ε` is constant on the complement of `{i | ε i = σ}` as well
   have h_block (p : n → Prop) (hp : ∀ i j : n, p i → p j → ε i = ε j) :
-      (blockDiagPart ε g).toSquareBlockProp p = g.val.val.toSquareBlockProp p :=
+      (blockDiagPart ε g).toBlock p p = g.val.val.toBlock p p :=
     ext fun i j ↦ ite_eq_left (hp i j i.prop j.prop)
   calc
     _ = ‖principalMinor g (ε · = σ)‖ * ‖principalMinor g (¬ε · = σ)‖ := by
@@ -109,8 +109,8 @@ theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
   obtain ⟨k, z, hz, rfl, -⟩ := exists_polar g
   let ev : n → ℝ := hz.1.eigenvalues
   -- the unitary factor `k` changes neither side
-  have h_norm : ‖(k * z : USign ε).val.val‖ = ‖z.val.val‖ := by
-    simp [norm_mem_unitary_mul, mem_iff, ← maxCompactU.coe_inv, star]
+  have h_norm : ‖(k * z : USign ε).val.val‖ = ‖z.val.val‖ :=
+    norm_mem_unitary_mul z.val.val (maxCompactU.mem_unitaryGroup k)
   obtain ⟨⟨i, _⟩, ⟨j, _⟩⟩ := norm_and_inv_mem_range_eigenvalues z hz
   have h_factor (x : n) : 1 ≤ 2⁻¹ * |ev x + (ev x)⁻¹| := by
     -- `(x + x⁻¹) / 2 = cosh (log x) ≥ 1` for the positive eigenvalue `x`
@@ -147,7 +147,7 @@ principal minors of z (divided by powers of det z) is positive. -/
 theorem weightMinors_pos {z : Matrix n n ℂ} (hz : z.PosDef) (w : n → ℤ) : 0 < weightMinors w z := by
   -- Each factor is a principal minor of `z`, possibly divided by `det z`; all are positive.
   refine finprod_induction _ one_pos (fun _ _ ↦ mul_pos) fun t ↦ ?_
-  simp [principalMinor, toSquareBlockProp, toBlock, det_pos, hz, hz.submatrix, apply_ite]
+  simp [principalMinor, det_pos, hz, hz.submatrix, apply_ite]
 
 /-- The block diagonal part of a positive definite element of `U(diag ε)` is positive definite. -/
 private lemma blockDiagPart_posDef {g : USign ε} (hg_pos : g.val.val.PosDef) :

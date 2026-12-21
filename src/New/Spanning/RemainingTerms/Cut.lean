@@ -230,8 +230,8 @@ lemma HasCellRank.abs_norm_minor_gram_linkVectors_mul_le (h_cell : S.HasCellRank
         (((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).submatrix ρ ρ).det : ℝ)| *
         S.minorNorm j γ ^ 2 ≤
       (S.termDiscNorm γ ⊔ S.N ^ numInfPlaces E * S.minorNorm j γ) ^ 2 := by
-  -- The minor is `1`, `N` or the Gram determinant, of modulus `N² |S.termDisc γ| / |δ|²` at each
-  -- place, where `δ` is the leading minor of order `j` of the products of the frames.
+  -- The minor is `1`, `N` or the Gram determinant. In the last case take absolute norms in
+  -- `det Gram * δ * star δ = N² * S.termDisc γ`, where `δ` is the leading minor of order `j`.
   have h_minor : 0 < S.minorNorm j γ := h_cell.minorNorm_pos
   obtain _ | _ | r := r
   · grw [← le_max_right, ← S.N_prime.one_le]
@@ -249,16 +249,16 @@ lemma HasCellRank.abs_norm_minor_gram_linkVectors_mul_le (h_cell : S.HasCellRank
         ((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).det :=
       det_submatrix_equiv_self (.ofBijective ρ hρ_bij) _
     have h_top : j - 𝔰.ϱ = 1 := by lia
-    have h_ne (v : NumberField.InfinitePlace E) :
-        ‖Φ v (leadingMinor (S.frameProducts γ) j)‖ ≠ 0 := by
-      simpa using h_cell.leadingMinor_ne_zero
     have h_norm : |(Algebra.norm ℚ ((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).det : ℝ)| *
         S.minorNorm j γ ^ 2 = S.termDiscNorm γ ^ 2 := by
-      simp only [termDiscNorm, minorNorm, h_top, abs_norm_eq_prod_norm_sq,
-        h_cell.norm_det_gram_linkVectors]
-      have h_prod := prod_ne_zero_iff.2 fun v (_ : v ∈ univ) ↦ h_ne v
-      have hN : (S.N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 S.N_prime.ne_zero
-      simp [field, prod_pow, pow_mul, prod_mul_distrib, prod_div_distrib]
+      have h : |(Algebra.norm ℚ (((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).det *
+          (leadingMinor (S.frameProducts γ) j * star (leadingMinor (S.frameProducts γ) j))) : ℝ)| =
+          |(Algebra.norm ℚ ((S.N : E) ^ 2 * S.termDisc γ) : ℝ)| :=
+        congrArg (fun x : E ↦ |(Algebra.norm ℚ x : ℝ)|) h_cell.det_gram_linkVectors_mul
+      rw [minorNorm, h_top, mul_one, div_pow, ← mul_div_assoc,
+        div_eq_iff (by simp [S.N_prime.ne_zero]), mul_comm (S.termDiscNorm γ ^ 2)]
+      simpa [abs_norm_eq_prod_norm_sq, termDiscNorm, prod_pow, prod_mul_distrib,
+        ← pow_mul, ← sq] using h
     grw [h_det, h_norm, termDiscNorm, ← le_max_left]
 
 /-- Given `r` rows `ρ` of the two `z`-forms that pair nondegenerately with `y` and agree with an
@@ -359,9 +359,7 @@ lemma submoduleIndex_termLattice (V : Submodule E (𝔰.κ → E)) :
         ((frameMiddle (S.translateByClassReps c c' γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ
           *
           S.latticeMiddle (𝔸f E))
-        (S.ideleM • colLattice (Ô E)
-          (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram
-            (S.translateByClassReps c c' γ)))ᴴ) := by
+        (S.ideleM • S.isotropicProducts (S.translateByClassReps c c' γ)) := by
   rw [termLattice, classLatticeX₀, submoduleIndex_inf_comap _ (saturatedLattice_le _ V),
     sublatticeIndex, saturatedLattice, ← colLattice_mul, Matrix.mul_assoc _ (S.classCoordX₀ c)]
 
@@ -428,10 +426,9 @@ private lemma HasLevelLifts.colLattice_le_termLattice {c : S.Classes} {γ : S.G 
     isotropicRows_conjTranspose_mul_eq hn_orth hn_forms
   refine le_inf (colLattice_le_preimageLattice_iff.mpr h_int) (Submodule.map_le_iff_le_comap.mp ?_)
   rw [← colLattice_mul, Matrix.mul_assoc _ (S.classCoordX₀ c)]
-  change colLattice (Ô E) (Y * X) ≤ S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ
+  change colLattice (Ô E) (Y * X) ≤ S.ideleM • S.isotropicProducts k
   let u : Matrix (Fin 𝔰.ϱ) (Fin r) (𝔸f E) := -(S.ideleM⁻¹ • n.toRows₁)
-  have hu_mem (i : Fin r) : (isotropicRows (T.frameGram k))ᴴ *ᵥ u.col i ∈
-      colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ :=
+  have hu_mem (i : Fin r) : (isotropicRows (T.frameGram k))ᴴ *ᵥ u.col i ∈ S.isotropicProducts k :=
     ⟨u.col i, fun b ↦ hn_level.neg b i, rfl⟩
   have h_col : S.ideleM • ((isotropicRows (T.frameGram k))ᴴ * u) =
       (isotropicRows (T.frameGram k))ᴴ * -n.toRows₁ := by
@@ -461,14 +458,14 @@ private lemma sublatticeDiscriminant_mul_submoduleIndex_termLattice_sq_le
     (frameMiddle (k : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ * T
   have h_int := colLattice_le_preimageLattice_iff.mp (h_columns.trans inf_le_left)
   have h_mem (i : Fin r) : (Y * (S.classCoordX₀ c * (finAdeleMatrix p * a.val))).col i ∈
-      S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ := by
+      S.ideleM • S.isotropicProducts k := by
     have h_col : (Y * S.classCoordX₀ c) *ᵥ (finAdeleMatrix p * a.val).col i ∈
-        S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ :=
+        S.ideleM • S.isotropicProducts k :=
       (h_columns (col_mem_colLattice i)).2
     rwa [← Matrix.col_mul_eq_mulVec_col, Matrix.mul_assoc] at h_col
   -- `L` has finite index in the saturated lattice `Λ` of `V`.
   have h_index : submoduleIndex L Λ = sublatticeIndex (S.gram_classCoordX₀ c) V Y
-      (S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ) := by
+      (S.ideleM • S.isotropicProducts k) := by
     rw [submoduleIndex_inf_of_le le_rfl, submoduleIndex_termLattice]
   rw [h_index]
   obtain ⟨h_le, -, h_finite⟩ :=

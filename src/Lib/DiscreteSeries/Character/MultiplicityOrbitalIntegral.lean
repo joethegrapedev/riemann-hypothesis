@@ -542,9 +542,8 @@ lemma New.Orbital.integrable_mul_dsCoeff_conj [Nonempty n] (hg : l.HasLargeGap (
     (.of_forall fun x ↦ (norm_le_of_nonempty _).2 fun k ↦ ?_)
   obtain ⟨y, t, rfl⟩ := exists_conj_diagTorusK k
   let u : USign ε := y⁻¹ * x
-  have norm_u : ‖u.val.val‖ = ‖x.val.val‖ := by
-    simp [u, norm_mem_unitary_mul, Unitary.mem_iff, star, ← maxCompactU.coe_inv,
-      conjTranspose_nonsing_inv]
+  have norm_u : ‖u.val.val‖ = ‖x.val.val‖ :=
+    norm_mem_unitary_mul x.val.val (maxCompactU.mem_unitaryGroup y⁻¹)
   have g_eq : x.val.val⁻¹ * (y.val.val.val * (diagTorus ε t).val.val * y.val.val.val⁻¹) *
       x.val.val = (u⁻¹ * diagTorus ε t * u).val.val := by simp [u, mul_assoc]
   have key : ‖∏ p ∈ oppositePairs ε, (t p.1 - t p.2 : ℂ)‖ ^ N *
@@ -726,7 +725,7 @@ lemma inner_toLp_mul {d : C(maxCompactU ε, ℂ)} {D : ℂ[n → ℤ]}
       simp_rw [inner_toLp]
       congr with k
       obtain ⟨y, x, rfl⟩ := exists_conj_diagTorusK k
-      rw [S_apply, ContinuousMap.mul_apply, hd, hXY.apply_conj]
+      rw [S_apply, _root_.mul_apply, hd, hXY.apply_conj]
       rw [map_mul (torusEval x) S, hS, map_mul (starRingEnd ℂ), Complex.star_def,
         Complex.conj_conj, mul_comm (torusEval x D), mul_assoc]
     _ = _ := by simp [S, sum_mul, sum_inner, Finsupp.sum, inner_smul_left]
@@ -871,7 +870,7 @@ lemma New.Orbital.integral_mul_dsCoeff_apply_conj {d : C(maxCompactU ε, ℂ)} {
     (∫ g : USign ε, d * ψ g) (y * diagTorusK x * y⁻¹) =
       torusEval x D * ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) := by
   -- Evaluate under the integral, then substitute `g ↦ y g`.
-  simp_rw [integral_apply h_int, ContinuousMap.mul_apply, hd, hψ]
+  simp_rw [integral_apply h_int, _root_.mul_apply, hd, hψ]
   rw [integral_const_mul, ← integral_mul_left_eq_self _ y.val]
   simp [mul_assoc]
 

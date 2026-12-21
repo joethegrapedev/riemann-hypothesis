@@ -121,11 +121,10 @@ lemma stringMapFin_stringProj (y : ι → 𝔸f E) :
   simp [stringMapFin, mulVec, dotProduct, reindex_equiv Y.indexEquiv, stringProj_apply_inr, h_inl]
 
 /-- The finite part `Y.stringMapFin Y'` of the shift between the strings takes its values in the
-span `X'^⊥` of the string of `V'`, so they are fixed by the projection `Y'.stringProj` to it. -/
-lemma stringProj_stringMapFin (y : ι → 𝔸f E) :
-    Y'.stringProj (Y.stringMapFin Y' y) = Y.stringMapFin Y' y := by
+span `X'^⊥` of the string of `V'`. -/
+lemma stringMapFin_mem_stringSpace (y : ι → 𝔸f E) : Y.stringMapFin Y' y ∈ Y'.stringSpace := by
   let : Fintype X := Y.gradeZeroFintype
-  simp [stringProj_eq_self_iff, stringMapFin, stringMap, mulVec, dotProduct,
+  simp [mem_stringSpace_iff_apply_inl_eq_zero, stringMapFin, stringMap, mulVec, dotProduct,
     reindex_equiv Y.indexEquiv]
 
 /-- Let `r` be a finite point of the Bessel group of the grading `Y` of `V`, that is, `r` fixes each
@@ -353,7 +352,7 @@ lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap :
     exists_sub_orthogonal_of_zeroTermFin_omega_ne_zero D hf h_zeroTerm
   refine ⟨latticeMatrix V V' x x' l, fun y hy ↦ ?_,
     hasDegreeGe_latticeMatrix_sub_smul_stringMap h_proj b h_supp⟩
-  rw [mem_lattice, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_mulVec, Units.inv_mul, one_mulVec]
+  rw [← mulVec_mulVec, ← mulVec_mulVec, mulVec_mem_lattice]
   exact IsIntMatrix.mulVec (fun p q ↦ hl (p, q)) hy
 
 /-- The gradings `Y`, `Y'` split the bases of the Hermitian spaces `V`, `V'` (of signs `ε`, `ε'` at
@@ -402,8 +401,9 @@ lemma smul_map_stringMapFin_latticePlus_le {r : Gf E ι} (hr : r ∈ Y.besselFin
   change c • Y.stringMapFin Y' (Y.stringProj y) ∈ Y'.latticeMinus (r' * x'.2)
   have h_mem : (c • (Y.stringMap Y').map Prod.snd) *ᵥ y ∈ V'.lattice (r' * x'.2) :=
     h_graded.mulVec_mem_of_homogeneous h_graded' hW₀_mem h_part hy
-  rw [stringMapFin_stringProj, mem_latticeMinus, map_smul, stringProj_stringMapFin]
-  exact ⟨by simpa [stringMapFin, smul_mulVec] using h_mem, rfl⟩
+  rw [stringMapFin_stringProj, mem_latticeMinus]
+  exact ⟨by simpa [stringMapFin, smul_mulVec] using h_mem,
+    Submodule.smul_mem _ _ (stringMapFin_mem_stringSpace y)⟩
 
 end StringMapShift
 

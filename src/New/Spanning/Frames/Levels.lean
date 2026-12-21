@@ -311,10 +311,7 @@ lemma gram_inclMatrix_floorIndexEnum (a : Fin 𝔰.ϱ) :
       planeSumGram (upperGram (T := T) (a + 1)) := by
   rw [conjTranspose_inclMatrix_mul_mul_inclMatrix]
   -- the pair of floor `a` is orthogonal to the higher pairs
-  suffices (∀ c : Fin 𝔰.ϱ, a < c → a = c → (1 : A) = 0) ∧
-      ∀ c : Fin 𝔰.ϱ, a < c → c = a → (1 : A) = 0 by
-    simpa [floorIndexEnum, upperGram, ← ext_iff] using this
-  exact ⟨fun c hc h ↦ absurd h hc.ne, fun c hc h ↦ absurd h hc.ne'⟩
+  simp [floorIndexEnum, upperGram, ← ext_iff]
 
 /-- For a < ϱ, the measure `F.floorQuadricMeasure a.castSucc` on the quadric h(v, v) = 0 of V_a can
 be computed in the basis `floorIndexEnum a`. It is the image, under extension by zero, of the
@@ -363,7 +360,7 @@ lemma inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec (a : Fin 𝔰.ϱ) (t 
   set c : A := star u ⬝ᵥ upperGram (T := T) (a + 1) *ᵥ u with hc
   have h_form : star (inclMatrix A Subtype.val *ᵥ u) ⬝ᵥ T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ u
       = c := by
-    rw [hc, upperGram, ← conjTranspose_inclMatrix_mul_mul_inclMatrix, star_mulVec_dotProduct,
+    rw [hc, upperGram, ← conjTranspose_inclMatrix_mul_mul_inclMatrix, Matrix.star_mulVec_dotProduct,
       mulVec_mulVec, mulVec_mulVec]
   -- the coordinates of the chart point, where `h(t u, t u) = t̄ t c`
   have h_chart : flatChart (upperGram (T := T) (a + 1)) 0 ((t, t.val • u), β) =
@@ -380,11 +377,12 @@ lemma inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec (a : Fin 𝔰.ϱ) (t 
   have h_incl (x y : A) (w : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) :
       inclMatrix A (floorIndexEnum a) *ᵥ (![x, y] ⊕ᵥ w) =
         Pi.single (eStar a) y + inclMatrix A Subtype.val *ᵥ w + x • Pi.single (.inl a) 1 := by
+    rw [floorIndexEnum, inclMatrix_sumElim_mulVec, add_right_comm _ (inclMatrix A Subtype.val *ᵥ w)]
+    refine congrArg (· + inclMatrix A Subtype.val *ᵥ w) ?_
     ext i
-    simp [floorIndexEnum, inclMatrix, mulVec_apply_eq_sum, Pi.single_apply, Matrix.one_apply,
-      add_comm, add_assoc]
-    -- the two sums differ only in their `Fintype` instances
-    congr!
+    rw [mulVec_apply_eq_sum, Fin.sum_univ_two]
+    by_cases h : i = .inl a <;>
+      simp [inclMatrix, Pi.single_apply, Matrix.one_apply, h, add_comm]
   rw [h_chart, h_incl, mulVec_smul, h_weyl, heisenbergElem_mulVec, h_form]
   simp [inclMatrix_val_mulVec, ↓splitGram_col]
 

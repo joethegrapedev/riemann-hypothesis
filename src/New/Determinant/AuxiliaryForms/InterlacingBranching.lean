@@ -4,7 +4,6 @@ public import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
 public import New.Determinant.AuxiliaryForms.PathData
 import Lib.Adelic.AutomorphicForms.BlockPeriods
 import New.Determinant.AuxiliaryForms.RegularParameters
-import New.UpperBound.Kernels.JetConjugatesAndBounds
 
 /-!
 # Branching pairing of interlacing weights of GL(n+1) and GL(n)
@@ -48,12 +47,6 @@ lemma diagramWeight_eq_add_succ {N i : ℕ} (τ : Φ) (hi : i + 1 < N) :
     diagramWeight (fun _ : Φ ↦ N) κ (τ, i) =
       κ τ (i + 1) + diagramWeight (fun _ : Φ ↦ N) κ (τ, i + 1) := by
   rw [GL.diagramWeight_eq_succ_add, ite_eq_left hi, add_comm]
-
-/-- With the constant bound `N`, `diagramWeight` vanishes at `(τ, i)` whenever `N ≤ i + 1`. Only
-columns of height `h < N` count, and no such `h` has `i < h`. -/
-lemma diagramWeight_eq_zero_of_le_succ {N i : ℕ} (τ : Φ) (hi : N ≤ i + 1) :
-    diagramWeight (fun _ : Φ ↦ N) κ (τ, i) = 0 := by
-  simp [diagramWeight_apply, show Ioo i N = ∅ by grind]
 
 /-- Let `l'` list twice the Harish-Chandra parameter of the weight `(κ, e)` of `GL n'` and `l` that
 of the weight `(κ₀, e₀)` of `GL n`, where `#n' = #n + 1`. If `l` and `l'` interlace, then the
